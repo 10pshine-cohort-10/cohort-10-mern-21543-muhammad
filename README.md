@@ -45,3 +45,7 @@ The frontend production build is in client/dist; the backend build is in server/
 ## Known dependency findings
 
 The dependency audit reports three moderate findings in the Mocha development dependency chain (Mocha, glob, minimatch). No high or critical findings remain. Review these as upstream fixes become available.
+
+## Database feature
+
+MySQL connection utilities, initial users/notes schema, and setup instructions are in [docs/database.md](docs/database.md). Run `npm run db:setup -w server` after configuring MySQL. Database integration tests run separately from the regular test suite.
