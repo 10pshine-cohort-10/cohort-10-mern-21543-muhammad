@@ -3,7 +3,7 @@ export interface StoredUser extends PublicUser { passwordHash: string }
 export interface AuthRepository {
   createUser(name: string, email: string, passwordHash: string): Promise<PublicUser>;
   findUser(email: string): Promise<StoredUser | undefined>;
-  createSession(tokenHash: string, userId: number, expiresAt: Date): Promise<void>;
+  replaceSession(tokenHash: string, userId: number, expiresAt: Date, oldTokenHash?: string): Promise<void>;
   findSession(tokenHash: string): Promise<PublicUser | undefined>;
   deleteSession(tokenHash: string): Promise<void>;
 }

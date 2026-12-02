@@ -1,4 +1,4 @@
-import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { getDatabase } from '../database/pool.js';
 import { AuthError, type AuthRepository, type PublicUser, type StoredUser } from './types.js';
 
@@ -25,10 +25,24 @@ export class MysqlAuthRepository implements AuthRepository {
       return row ? { id: row.id, name: row.name, email: row.email, passwordHash: row.password_hash } : undefined;
     } catch { throw new Error('Unable to look up account'); }
   }
-  async createSession(tokenHash: string, userId: number, expiresAt: Date): Promise<void> {
+  async replaceSession(tokenHash: string, userId: number, expiresAt: Date, oldTokenHash?: string): Promise<void> {
+    let connection: PoolConnection | undefined;
+    let reusable = true;
     try {
-      await this.database().execute('INSERT INTO auth_sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', [tokenHash, userId, expiresAt]);
-    } catch { throw new Error('Unable to create session'); }
+      connection = await this.database().getConnection();
+      await connection.beginTransaction();
+      if (oldTokenHash) await connection.execute('DELETE FROM auth_sessions WHERE token_hash = ?', [oldTokenHash]);
+      await connection.execute('INSERT INTO auth_sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', [tokenHash, userId, expiresAt]);
+      await connection.commit();
+    } catch {
+      if (connection) {
+        try { await connection.rollback(); }
+        catch { reusable = false; connection.destroy(); }
+      }
+      throw new Error('Unable to create session');
+    } finally {
+      if (reusable) connection?.release();
+    }
   }
   async findSession(tokenHash: string): Promise<PublicUser | undefined> {
     try {

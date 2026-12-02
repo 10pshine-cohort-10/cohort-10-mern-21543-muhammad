@@ -11,6 +11,7 @@ import { AuthService, sessionHash } from '../src/auth/service.js';
 import { MysqlAuthRepository } from '../src/auth/repository.js';
 import { databaseConfig } from '../src/database/config.js';
 import { initializeSchema } from '../src/database/schema.js';
+import { assertAuthSchema } from '../src/database/readiness.js';
 import { migrateAuthSessions } from '../src/database/migrations/001-auth-sessions.js';
 
 dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: true });
@@ -26,6 +27,7 @@ describe('Authentication with MySQL', function (): void {
       await initializeSchema(database);
       await migrateAuthSessions(database);
       await migrateAuthSessions(database);
+      await assertAuthSchema(database);
     } catch (error: unknown) { throw new Error('Auth database setup failed', { cause: error }); }
   });
   after(async (): Promise<void> => {
@@ -53,8 +55,24 @@ describe('Authentication with MySQL', function (): void {
       expect(sessions[0].token_hash).to.equal(sessionHash(token));
       const me = await request(app).get('/api/auth/me').set('Cookie', cookie).expect(200);
       expect(me.body.user.id).to.equal(created.body.user.id);
-      await database.execute('UPDATE auth_sessions SET expires_at = ? WHERE token_hash = ?', [new Date(0), sessionHash(token)]);
+      // Force a duplicate-key insertion failure after revocation: rollback must restore the old token.
+      const repository = new MysqlAuthRepository(() => database);
+      const occupiedHash = sessionHash('occupied-test-token');
+      await repository.replaceSession(occupiedHash, created.body.user.id, new Date(Date.now() + 60000));
+      let rejected = false;
+      try { await repository.replaceSession(occupiedHash, created.body.user.id, new Date(Date.now() + 60000), sessionHash(token)); }
+      catch { rejected = true; }
+      expect(rejected).to.equal(true);
+      await request(app).get('/api/auth/me').set('Cookie', cookie).expect(200);
+      // A successful rotation must revoke the old token and authenticate the new one.
+      const rotated = await request(app).post('/api/auth/login').set('Cookie', cookie).send(account).expect(200);
+      const rotatedCookie = String(rotated.headers['set-cookie'][0]).split(';')[0];
       await request(app).get('/api/auth/me').set('Cookie', cookie).expect(401);
+      await request(app).get('/api/auth/me').set('Cookie', rotatedCookie).expect(200);
+      await repository.deleteSession(occupiedHash);
+      await database.execute('UPDATE auth_sessions SET expires_at = ? WHERE token_hash = ?', [new Date(0), sessionHash(rotatedCookie.split('=')[1])]);
+      await request(app).get('/api/auth/me').set('Cookie', cookie).expect(401);
+      await request(app).get('/api/auth/me').set('Cookie', rotatedCookie).expect(401);
       const secondLogin = await request(app).post('/api/auth/login').send(account).expect(200);
       const secondCookie = String(secondLogin.headers['set-cookie'][0]).split(';')[0];
       await request(app).post('/api/auth/logout').set('Cookie', secondCookie).send({}).expect(204);

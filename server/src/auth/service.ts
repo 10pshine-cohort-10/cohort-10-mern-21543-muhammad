@@ -31,9 +31,11 @@ export class AuthService {
       const verified = await verifyPassword(data.password, stored?.passwordHash ?? dummyHash);
       if (!stored || !verified) throw new AuthError(401, 'Invalid email or password');
       const token = randomBytes(32).toString('base64url');
-      // Revoke the browser's previous session before issuing a fresh token.
-      if (validToken(oldToken)) await this.repository.deleteSession(sessionHash(oldToken));
-      await this.repository.createSession(sessionHash(token), stored.id, new Date(Date.now() + sessionLifetimeMs));
+      // Commit revocation and replacement together so a failed insert keeps the old session.
+      await this.repository.replaceSession(
+        sessionHash(token), stored.id, new Date(Date.now() + sessionLifetimeMs),
+        validToken(oldToken) ? sessionHash(oldToken) : undefined,
+      );
       return { user: { id: stored.id, name: stored.name, email: stored.email }, token };
     } catch (error: unknown) { throw error; }
   }

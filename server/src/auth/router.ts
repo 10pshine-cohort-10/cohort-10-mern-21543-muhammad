@@ -19,6 +19,9 @@ export function createAuthRouter(service: AuthService, options: AuthOptions): Ro
   const router = Router();
   const cookies: CookieOptions = { httpOnly: true, secure: options.secureCookies, sameSite: 'strict', path: '/api' };
   router.use((_req, res, next): void => { res.setHeader('Cache-Control', 'no-store'); next(); });
+  // Bound all auth traffic before any route can submit database work.
+  router.use(rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false,
+    message: { error: 'Too many authentication requests. Please try again later.' } }));
   const protectMutation: RequestHandler = (req, _res, next): void => {
     const origin = req.get('Origin');
     if (req.get('Sec-Fetch-Site') === 'cross-site' || (origin && origin !== options.origin)) {

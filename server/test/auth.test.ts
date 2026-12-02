@@ -19,7 +19,8 @@ class MemoryAuthRepository implements AuthRepository {
     return Promise.resolve({ id: user.id, name, email });
   }
   findUser(email: string): Promise<StoredUser | undefined> { return Promise.resolve(this.users.find(user => user.email === email)); }
-  createSession(tokenHash: string, userId: number, expiresAt: Date): Promise<void> {
+  replaceSession(tokenHash: string, userId: number, expiresAt: Date, oldTokenHash?: string): Promise<void> {
+    if (oldTokenHash) this.sessions.delete(oldTokenHash);
     this.sessions.set(tokenHash, { userId, expiresAt }); return Promise.resolve();
   }
   findSession(tokenHash: string): Promise<PublicUser | undefined> {
@@ -119,6 +120,23 @@ describe('Authentication', function (): void {
       for (let index = 0; index < 20; index++) await request(app).post('/api/auth/login').send({}).expect(400);
       await request(app).post('/api/auth/register').send(account).expect(429);
     } catch (error: unknown) { throw new Error('Rate limit test failed', { cause: error }); }
+  });
+  scenario('limits mixed current-user/logout traffic before database access', async (): Promise<void> => {
+    const { app, repo } = fixture();
+    let calls = 0;
+    repo.findSession = (): Promise<PublicUser | undefined> => { calls++; return Promise.resolve(undefined); };
+    repo.deleteSession = (): Promise<void> => { calls++; return Promise.resolve(); };
+    const cookie = 'notes_session=' + 'a'.repeat(43);
+    try {
+      for (let index = 0; index < 60; index++) {
+        await request(app).get('/api/auth/me').set('Cookie', cookie).expect(401);
+        await request(app).post('/api/auth/logout').set('Cookie', cookie).send({}).expect(204);
+      }
+      expect(calls).to.equal(120);
+      await request(app).get('/api/auth/me').set('Cookie', cookie).expect(429);
+      await request(app).post('/api/auth/logout').set('Cookie', cookie).send({}).expect(429);
+      expect(calls).to.equal(120);
+    } catch (error: unknown) { throw new Error('Session endpoint rate limit failed', { cause: error }); }
   });
   scenario('does not log passwords or session tokens', async (): Promise<void> => {
     const logs: string[] = [];

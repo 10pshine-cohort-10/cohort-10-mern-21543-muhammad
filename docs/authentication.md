@@ -18,3 +18,11 @@ Passwords use salted scrypt (N=32768, r=8, p=3). A random 256-bit session token 
 Logs record activity and user IDs without logging passwords or session tokens. Authentication routes are backend-only in this PR; the React screens and notes ownership authorization will be added separately. GET /api/health remains a process health check.
 
 Validation: npm run typecheck, npm run build, npm test. For real MySQL tests, use a dedicated DB_NAME ending in _test and run npm run test:integration -w server. The auth integration suite runs HTTP requests against MySQL, then deletes only its own test user and associated sessions.
+
+## Review hardening
+
+All auth endpoints share a per-IP limit of 120 requests/minute before any database access. Login and registration also retain their combined 20 attempts/15-minute limit. These in-memory limits are for a single instance; use shared storage and upstream protection for distributed traffic.
+
+The server checks required users/session columns before opening its HTTP listener. Missing schema or database access makes startup fail with setup instructions and a nonzero exit status. Run database setup before starting the server. The health endpoint is still process liveness after startup, not an ongoing database readiness probe.
+
+Login replaces sessions in a single MySQL transaction. A failed replacement insertion rolls back revocation, preserving the prior browser session.
