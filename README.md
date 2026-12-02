@@ -49,3 +49,7 @@ The dependency audit reports three moderate findings in the Mocha development de
 ## Database feature
 
 MySQL connection utilities, initial users/notes schema, and setup instructions are in [docs/database.md](docs/database.md). Run `npm run db:setup -w server` after configuring MySQL. Database integration tests run separately from the regular test suite.
+
+## Authentication feature
+
+See [authentication API setup and endpoints](docs/authentication.md). Rerun `npm run db:setup -w server` to add the session table. React authentication screens are a separate upcoming feature.
