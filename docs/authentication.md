@@ -32,3 +32,9 @@ Login replaces sessions in a single MySQL transaction. A failed replacement inse
 ## Lost login response
 
 Session rotation commits before the replacement cookie is sent. If that response is lost, the browser may retain a revoked cookie and must retry login. The undisclosed replacement expires after seven days and is removed by expiry cleanup. This fail-closed recovery limitation is intentional: delivery to a browser cannot be part of a MySQL transaction, and retaining the revoked token would weaken immediate rotation. No authentication authority is granted by the lost response.
+
+## Password capacity and logout availability
+
+All password hashing and verification (including unknown-account dummy verification) share a process-wide limit of two concurrent scrypt jobs with no admission queue. Excess work returns 503 with Retry-After: 2 so the client can retry. This bounds local password-work concurrency; it is not a distributed abuse-control guarantee.
+
+A well-formed unknown session token still requires an indexed lookup/delete to establish its database state. It can consume logout capacity within the existing per-IP limit and bounded dedicated pool. Valid and invalid opaque tokens cannot be classified without that work; no valid-session priority is claimed. This residual availability risk remains in the current single-instance implementation and requires upstream abuse controls for an exposed deployment. Logout only confirms revocation with a successful response. On a database error it returns an error and does not clear the cookie or report success; the client should retry and must not assume the server session is gone.

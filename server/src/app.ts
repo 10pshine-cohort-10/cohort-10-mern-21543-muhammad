@@ -34,6 +34,7 @@ export const handleError: ErrorRequestHandler = (error: unknown, req, res, next)
     return;
   }
   if (error instanceof AuthError) {
+    if (error.status === 503) res.setHeader('Retry-After', '2');
     req.log.warn({ status: error.status }, 'Authentication request rejected');
     res.status(error.status).json({ error: error.message });
     return;

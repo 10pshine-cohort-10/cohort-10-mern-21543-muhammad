@@ -158,6 +158,19 @@ describe('Authentication', function (): void {
       expect(logs.join('')).not.to.include(cookie.split('=')[1]);
     } catch (error: unknown) { throw new Error('Log privacy test failed', { cause: error }); }
   });
+  scenario('does not report successful logout when revocation fails', async (): Promise<void> => {
+    const { app, repo, service } = fixture();
+    try {
+      await service.register(account);
+      const session = await service.login(account);
+      repo.deleteSession = (): Promise<void> => Promise.reject(new Error('Database unavailable'));
+      const cookie = 'notes_session=' + session.token;
+      const response = await request(app).post('/api/auth/logout').set('Cookie', cookie).send({}).expect(500);
+      expect(response.headers['set-cookie']).to.equal(undefined);
+      expect(response.body.error).to.equal('Something went wrong. Please try again.');
+      await request(app).get('/api/auth/me').set('Cookie', cookie).expect(200);
+    } catch (error: unknown) { throw new Error('Failed revocation behavior test failed', { cause: error }); }
+  });
   scenario('returns a generic response for repository failures', () => {
     const { repo } = fixture();
     repo.findUser = (): Promise<StoredUser | undefined> => Promise.reject(new Error('private database details'));
