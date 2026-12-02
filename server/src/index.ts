@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'node:url';
+import { closeDatabase } from './database/pool.js';
 dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: true });
 try {
   const { app, logger } = await import('./app.js');
@@ -11,7 +12,16 @@ try {
     process.once(signal, () => {
       logger.info({ signal }, 'Stopping server');
       const timeout = setTimeout(() => process.exit(1), 10000).unref();
-      server.close(() => { clearTimeout(timeout); process.exit(0); });
+      server.close(async (error?: Error): Promise<void> => {
+        try {
+          await closeDatabase();
+          clearTimeout(timeout);
+          process.exit(error ? 1 : 0);
+        } catch {
+          logger.error('Database shutdown failed');
+          process.exit(1);
+        }
+      });
     });
   }
 } catch (error) {

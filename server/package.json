@@ -14,8 +14,10 @@
     "test:integration": "node --import tsx ../node_modules/mocha/bin/mocha.js \"test/**/*.integration.ts\""
   },
   "dependencies": {
+    "cookie": "^1.1.1",
     "dotenv": "^17.2.0",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.7.5",
     "mysql2": "^3.24.6",
     "pino": "^10.0.0",
     "pino-http": "^11.0.0"
