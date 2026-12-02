@@ -1,11 +1,15 @@
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { getDatabase } from '../database/pool.js';
+import { getDatabase, getSessionReadDatabase, getRevocationDatabase } from '../database/pool.js';
 import { AuthError, type AuthRepository, type PublicUser, type StoredUser } from './types.js';
 
 interface UserRow extends RowDataPacket { id: number; name: string; email: string; password_hash: string }
 interface SessionRow extends RowDataPacket { id: number; name: string; email: string }
 export class MysqlAuthRepository implements AuthRepository {
-  constructor(private readonly database: () => Pool = getDatabase) {}
+  constructor(
+    private readonly database: () => Pool = getDatabase,
+    private readonly sessionDatabase: () => Pool = getSessionReadDatabase,
+    private readonly revocationDatabase: () => Pool = getRevocationDatabase,
+  ) {}
   async createUser(name: string, email: string, passwordHash: string): Promise<PublicUser> {
     try {
       const [result] = await this.database().execute<ResultSetHeader>(
@@ -46,14 +50,14 @@ export class MysqlAuthRepository implements AuthRepository {
   }
   async findSession(tokenHash: string): Promise<PublicUser | undefined> {
     try {
-      const [rows] = await this.database().execute<SessionRow[]>(
+      const [rows] = await this.sessionDatabase().execute<SessionRow[]>(
         'SELECT u.id, u.name, u.email FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP(3) LIMIT 1', [tokenHash]);
       const row = rows[0];
       return row ? { id: row.id, name: row.name, email: row.email } : undefined;
     } catch { throw new Error('Unable to look up session'); }
   }
   async deleteSession(tokenHash: string): Promise<void> {
-    try { await this.database().execute('DELETE FROM auth_sessions WHERE token_hash = ?', [tokenHash]); }
+    try { await this.revocationDatabase().execute('DELETE FROM auth_sessions WHERE token_hash = ?', [tokenHash]); }
     catch { throw new Error('Unable to revoke session'); }
   }
 }

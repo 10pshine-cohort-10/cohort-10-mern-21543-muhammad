@@ -1,7 +1,7 @@
 import { Router, type CookieOptions, type Request, type RequestHandler } from 'express';
 import { parse } from 'cookie';
 import { rateLimit } from 'express-rate-limit';
-import { AuthService, sessionLifetimeMs } from './service.js';
+import { AuthService, sessionLifetimeMs, validToken } from './service.js';
 import { AuthError } from './types.js';
 
 export const cookieName = 'notes_session';
@@ -19,9 +19,13 @@ export function createAuthRouter(service: AuthService, options: AuthOptions): Ro
   const router = Router();
   const cookies: CookieOptions = { httpOnly: true, secure: options.secureCookies, sameSite: 'strict', path: '/api' };
   router.use((_req, res, next): void => { res.setHeader('Cache-Control', 'no-store'); next(); });
-  // Bound all auth traffic before any route can submit database work.
-  router.use(rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false,
-    message: { error: 'Too many authentication requests. Please try again later.' } }));
+  // Independent budgets prevent profile requests from consuming login/logout allowance.
+  const sessionReads = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false,
+    skip: (req): boolean => !validToken(tokenFrom(req)),
+    message: { error: 'Too many profile requests. Please try again later.' } });
+  const revocations = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false,
+    skip: (req): boolean => !validToken(tokenFrom(req)),
+    message: { error: 'Too many logout requests. Please try again later.' } });
   const protectMutation: RequestHandler = (req, _res, next): void => {
     const origin = req.get('Origin');
     if (req.get('Sec-Fetch-Site') === 'cross-site' || (origin && origin !== options.origin)) {
@@ -47,11 +51,11 @@ export function createAuthRouter(service: AuthService, options: AuthOptions): Ro
       res.json({ user: result.user });
     } catch (error: unknown) { next(error); }
   });
-  router.get('/me', async (req, res, next): Promise<void> => {
+  router.get('/me', sessionReads, async (req, res, next): Promise<void> => {
     try { res.json({ user: await service.currentUser(tokenFrom(req)) }); }
     catch (error: unknown) { next(error); }
   });
-  router.post('/logout', protectMutation, async (req, res, next): Promise<void> => {
+  router.post('/logout', protectMutation, revocations, async (req, res, next): Promise<void> => {
     try {
       await service.logout(tokenFrom(req));
       res.clearCookie(cookieName, cookies);

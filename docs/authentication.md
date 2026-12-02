@@ -21,8 +21,14 @@ Validation: npm run typecheck, npm run build, npm test. For real MySQL tests, us
 
 ## Review hardening
 
-All auth endpoints share a per-IP limit of 120 requests/minute before any database access. Login and registration also retain their combined 20 attempts/15-minute limit. These in-memory limits are for a single instance; use shared storage and upstream protection for distributed traffic.
+Independent per-IP budgets apply to credentials (20 login/register attempts per 15 minutes), current-user lookups (60/minute), and logout (30/minute). Missing/malformed session tokens bypass the session rate counters and return without database work. Profile traffic cannot consume credential or logout allowances. Users sharing an IP still share each individual endpoint budget; these are single-instance protections, not distributed denial-of-service prevention. Use shared limiter storage and upstream protection when deploying multiple instances.
+
+Database capacity is partitioned: the existing pool allows 5 connections/20 queued requests for credentials/general work, session reads use a separate 2-connection/5-queue pool, and logout uses a separate 1-connection/5-queue pool. This reserves client-side pool capacity across operation classes (up to 8 connections per process); it does not isolate MySQL CPU or locks. Shutdown closes all pools.
 
 The server checks required users/session columns before opening its HTTP listener. Missing schema or database access makes startup fail with setup instructions and a nonzero exit status. Run database setup before starting the server. The health endpoint is still process liveness after startup, not an ongoing database readiness probe.
 
 Login replaces sessions in a single MySQL transaction. A failed replacement insertion rolls back revocation, preserving the prior browser session.
+
+## Lost login response
+
+Session rotation commits before the replacement cookie is sent. If that response is lost, the browser may retain a revoked cookie and must retry login. The undisclosed replacement expires after seven days and is removed by expiry cleanup. This fail-closed recovery limitation is intentional: delivery to a browser cannot be part of a MySQL transaction, and retaining the revoked token would weaken immediate rotation. No authentication authority is granted by the lost response.

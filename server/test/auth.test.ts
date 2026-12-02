@@ -121,22 +121,28 @@ describe('Authentication', function (): void {
       await request(app).post('/api/auth/register').send(account).expect(429);
     } catch (error: unknown) { throw new Error('Rate limit test failed', { cause: error }); }
   });
-  scenario('limits mixed current-user/logout traffic before database access', async (): Promise<void> => {
+  scenario('isolates profile, credential and logout request budgets', async (): Promise<void> => {
     const { app, repo } = fixture();
-    let calls = 0;
-    repo.findSession = (): Promise<PublicUser | undefined> => { calls++; return Promise.resolve(undefined); };
-    repo.deleteSession = (): Promise<void> => { calls++; return Promise.resolve(); };
+    let reads = 0; let revocations = 0;
+    repo.findSession = (): Promise<PublicUser | undefined> => { reads++; return Promise.resolve(undefined); };
+    repo.deleteSession = (): Promise<void> => { revocations++; return Promise.resolve(); };
     const cookie = 'notes_session=' + 'a'.repeat(43);
     try {
-      for (let index = 0; index < 60; index++) {
-        await request(app).get('/api/auth/me').set('Cookie', cookie).expect(401);
-        await request(app).post('/api/auth/logout').set('Cookie', cookie).send({}).expect(204);
+      for (let index = 0; index < 70; index++) {
+        await request(app).get('/api/auth/me').set('Cookie', 'notes_session=bad').expect(401);
+        await request(app).post('/api/auth/logout').send({}).expect(204);
       }
-      expect(calls).to.equal(120);
+      expect(reads).to.equal(0); expect(revocations).to.equal(0);
+      for (let index = 0; index < 60; index++) await request(app).get('/api/auth/me').set('Cookie', cookie).expect(401);
       await request(app).get('/api/auth/me').set('Cookie', cookie).expect(429);
+      expect(reads).to.equal(60);
+      await request(app).post('/api/auth/register').send(account).expect(201);
+      await request(app).post('/api/auth/login').send(account).expect(200);
+      for (let index = 0; index < 30; index++) await request(app).post('/api/auth/logout').set('Cookie', cookie).send({}).expect(204);
       await request(app).post('/api/auth/logout').set('Cookie', cookie).send({}).expect(429);
-      expect(calls).to.equal(120);
-    } catch (error: unknown) { throw new Error('Session endpoint rate limit failed', { cause: error }); }
+      expect(revocations).to.equal(30);
+      await request(app).post('/api/auth/login').send(account).expect(200);
+    } catch (error: unknown) { throw new Error('Independent auth rate limits failed', { cause: error }); }
   });
   scenario('does not log passwords or session tokens', async (): Promise<void> => {
     const logs: string[] = [];

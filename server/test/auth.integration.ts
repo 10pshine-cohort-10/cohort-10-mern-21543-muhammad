@@ -11,6 +11,7 @@ import { AuthService, sessionHash } from '../src/auth/service.js';
 import { MysqlAuthRepository } from '../src/auth/repository.js';
 import { databaseConfig } from '../src/database/config.js';
 import { initializeSchema } from '../src/database/schema.js';
+import { getSessionReadDatabase, getRevocationDatabase, closeDatabase } from '../src/database/pool.js';
 import { assertAuthSchema } from '../src/database/readiness.js';
 import { migrateAuthSessions } from '../src/database/migrations/001-auth-sessions.js';
 
@@ -38,8 +39,33 @@ describe('Authentication with MySQL', function (): void {
       catch (error: unknown) { throw new Error('Auth connection cleanup failed', { cause: error }); }
     }
   });
+  it('reserves credential and logout capacity when the profile pool is occupied', async (): Promise<void> => {
+    const held: Awaited<ReturnType<Pool['getConnection']>>[] = [];
+    const repository = new MysqlAuthRepository();
+    function bounded<T>(operation: Promise<T>): Promise<T> {
+      let timer: ReturnType<typeof setTimeout>;
+      return Promise.race([operation, new Promise<never>((_resolve, reject): void => {
+        timer = setTimeout(() => reject(new Error('Independent pool operation stalled')), 3000);
+      })]).finally(() => clearTimeout(timer));
+    }
+    try {
+      held.push(await getSessionReadDatabase().getConnection());
+      held.push(await getSessionReadDatabase().getConnection());
+      // Both profile connections are held, but credentials and revocation must still run.
+      await bounded(repository.findUser(email));
+      await bounded(repository.deleteSession(sessionHash('nonexistent-isolation-fixture')));
+      held.push(await getRevocationDatabase().getConnection());
+      // Occupying logout capacity must not exhaust the credential pool either.
+      await bounded(repository.findUser(email));
+    } catch (error: unknown) { throw new Error('Auth pool isolation failed', { cause: error }); }
+    finally {
+      for (const connection of held) connection.release();
+      try { await closeDatabase(); }
+      catch (error: unknown) { throw new Error('Isolated pool cleanup failed', { cause: error }); }
+    }
+  });
   it('persists accounts and sessions, enforces expiry and revokes logout', async (): Promise<void> => {
-    const service = new AuthService(new MysqlAuthRepository(() => database));
+    const service = new AuthService(new MysqlAuthRepository(() => database, () => database, () => database));
     const app = createApp(pino({ level: 'silent' }), service);
     const account = { name: 'Integration user', email, password: 'Integration password 123!' };
     try {
@@ -56,7 +82,7 @@ describe('Authentication with MySQL', function (): void {
       const me = await request(app).get('/api/auth/me').set('Cookie', cookie).expect(200);
       expect(me.body.user.id).to.equal(created.body.user.id);
       // Force a duplicate-key insertion failure after revocation: rollback must restore the old token.
-      const repository = new MysqlAuthRepository(() => database);
+      const repository = new MysqlAuthRepository(() => database, () => database, () => database);
       const occupiedHash = sessionHash('occupied-test-token');
       await repository.replaceSession(occupiedHash, created.body.user.id, new Date(Date.now() + 60000));
       let rejected = false;
