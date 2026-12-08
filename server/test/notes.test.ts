@@ -26,6 +26,20 @@ function fixture(): { app: ReturnType<typeof createApp>; records: Map<number, No
   return { app: createApp(logger, new AuthService(authRepository), { origin: 'http://localhost:5173', secureCookies: false }, new NotesService(repository)), records, cookie: 'notes_session=' + 'a'.repeat(43), logs };
 }
 describe('Notes API', (): void => {
+  it('sets no-store on parser errors before the notes router runs', async (): Promise<void> => {
+    const { app } = fixture();
+    try {
+      await request(app).post('/api/notes').type('json').send('{"title":')
+        .expect(400).expect('Cache-Control', 'no-store');
+      await request(app).put('/api/notes/1').type('json').send('{"content":')
+        .expect(400).expect('Cache-Control', 'no-store');
+      await request(app).post('/api/notes').send({ title: 'Large', content: 'x'.repeat(110000) })
+        .expect(413).expect('Cache-Control', 'no-store');
+      await request(app).post('/api/notes').set('Content-Type', 'application/json; charset=iso-8859-1').send('{}')
+        .expect(415).expect('Cache-Control', 'no-store');
+      await request(app).get('/api/notes').expect(401).expect('Cache-Control', 'no-store');
+    } catch (error: unknown) { throw error; }
+  });
   it('requires authentication for every operation', async (): Promise<void> => {
     const { app } = fixture();
     try {

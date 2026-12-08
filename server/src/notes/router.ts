@@ -8,7 +8,6 @@ import type { NotesService } from './service.js';
 
 export function createNotesRouter(service: NotesService, auth: AuthService, options: AuthOptions): Router {
   const router = Router();
-  router.use((_req, res, next): void => { res.setHeader('Cache-Control', 'no-store'); next(); });
   router.use((req, _res, next): void => {
     if (['POST', 'PUT', 'DELETE'].includes(req.method)) {
       const origin = req.get('Origin');

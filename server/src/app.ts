@@ -56,6 +56,8 @@ export function createApp(
   const app = express();
   app.disable('x-powered-by');
   app.use(pinoHttp({ logger: appLogger }));
+  // Set before parsing so rejected JSON bodies also receive the privacy header.
+  app.use('/api/notes', (_req, res, next): void => { res.setHeader('Cache-Control', 'no-store'); next(); });
   app.use(express.json({ limit: '100kb' }));
   app.get('/api/health', (_req, res): void => {
     res.json({ status: 'ok', service: 'notes-api' });
