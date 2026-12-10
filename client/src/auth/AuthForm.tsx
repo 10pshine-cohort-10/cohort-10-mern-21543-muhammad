@@ -112,7 +112,12 @@ export function AuthForm({ onLogin }: Props): ReactElement {
               required
               maxLength={254}
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError((current) =>
+                  current === "Enter a valid email address." ? "" : current,
+                );
+              }}
             />
           </label>
           <label>
