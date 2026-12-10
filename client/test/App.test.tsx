@@ -1,3 +1,25 @@
+import type { User } from "../src/auth/api";
+jest.mock("../src/notes/Dashboard", () => ({
+  Dashboard: ({
+    user,
+    onLogout,
+    logoutBusy,
+    logoutError,
+  }: {
+    user: User;
+    onLogout: () => void;
+    logoutBusy: boolean;
+    logoutError: string;
+  }) => (
+    <section>
+      <h2>Welcome, {user.name}</h2>
+      {logoutError && <p role="alert">{logoutError}</p>}
+      <button disabled={logoutBusy} onClick={onLogout}>
+        Log out
+      </button>
+    </section>
+  ),
+}));
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../src/App";

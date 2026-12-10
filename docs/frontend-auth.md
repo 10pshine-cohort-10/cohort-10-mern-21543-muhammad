@@ -8,4 +8,4 @@ Session cookies remain HttpOnly; no tokens or credentials are written to browser
 
 Jest, jsdom, and React Testing Library test account flows with mocked API responses. Run npm test -w client; the root npm test now runs both frontend Jest and backend Mocha suites, including in existing CI. Babel transforms test TypeScript/JSX; separate TypeScript checks validate types. No backend changes or database migration are included.
 
-This feature provides the authentication and account screens. Notes dashboard/editor integration follows separately; PR 4's notes backend is not a dependency. Session restoration happens on page load; future protected data calls must also handle 401 on expiry.
+This feature provides the authentication and account screens. The notes dashboard/editor now uses the notes API introduced by PR 4. Session restoration happens on page load; the dashboard handles 401 on expiry and the editor retains unsaved content for copying before returning to login.

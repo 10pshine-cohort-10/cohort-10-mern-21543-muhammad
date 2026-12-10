@@ -1,4 +1,11 @@
-import { useEffect, useState, useRef, type ReactElement } from "react";
+import { Dashboard } from "./notes/Dashboard";
+import {
+  useEffect,
+  useState,
+  useRef,
+  useCallback,
+  type ReactElement,
+} from "react";
 import { authApi, type User } from "./auth/api";
 import { AuthForm } from "./auth/AuthForm";
 
@@ -49,6 +56,28 @@ export function App(): ReactElement {
       setBusy(false);
     }
   }
+  const expire = useCallback((): void => {
+    setUser(null);
+    setLogoutError("");
+  }, []);
+  if (user && !checking && !loadError)
+    return (
+      <main>
+        <header className="brand">
+          <span aria-hidden="true">✦</span> Notes
+        </header>
+        <Dashboard
+          user={user}
+          onLogout={() => {
+            void logout();
+          }}
+          logoutBusy={busy}
+          logoutError={logoutError}
+          onExpired={expire}
+        />
+        <footer>Notes · A place for what matters.</footer>
+      </main>
+    );
   return (
     <main>
       <header className="brand">
@@ -90,30 +119,6 @@ export function App(): ReactElement {
               onClick={() => setRetry((value) => value + 1)}
             >
               Retry
-            </button>
-          </section>
-        ) : user ? (
-          <section className="card" aria-labelledby="profile-title">
-            <p className="eyebrow">YOUR ACCOUNT</p>
-            <h2 id="profile-title">Welcome, {user.name}</h2>
-            <p className="muted">You’re signed in to your private space.</p>
-            <dl>
-              <dt>Email</dt>
-              <dd>{user.email}</dd>
-            </dl>
-            {logoutError && (
-              <p className="message error" role="alert">
-                {logoutError}
-              </p>
-            )}
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => {
-                void logout();
-              }}
-            >
-              {busy ? "Logging out…" : "Log out"}
             </button>
           </section>
         ) : (
