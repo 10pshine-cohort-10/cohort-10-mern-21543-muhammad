@@ -1,6 +1,6 @@
 # React authentication
 
-Run npm run dev after configuring MySQL and APP_ORIGIN as described in authentication.md. Open http://localhost:5173; Vite proxies /api to the backend. Production hosting must route /api to the backend on the same origin and set APP_ORIGIN to the HTTPS frontend origin.
+First follow [MySQL database creation and credentials](database.md), then [authentication setup and APP_ORIGIN](authentication.md). Run `npm run db:setup -w server` before `npm run dev`. Open http://localhost:5173; Vite proxies /api to the backend. Production hosting must route /api to the backend on the same origin and set APP_ORIGIN to the HTTPS frontend origin.
 
 The app checks GET /api/auth/me on load. A 401 shows login; server/network errors show a retry screen. Registration validates matching passwords and returns to login on success (the API does not auto-login). Login displays the current user's account. Logout returns to login only after confirmed server success; a failed logout keeps the account visible with a retry message.
 
