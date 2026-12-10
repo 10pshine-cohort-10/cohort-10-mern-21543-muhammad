@@ -18,6 +18,14 @@ export function AuthForm({ onLogin }: Props): ReactElement {
     if (lock.current) return;
     setError("");
     setNotice("");
+    const normalizedEmail = email.trim().toLowerCase();
+    if (
+      normalizedEmail.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+    ) {
+      setError("Enter a valid email address.");
+      return;
+    }
     if (mode === "register" && !name.trim()) {
       setError("Enter your name.");
       return;
@@ -32,7 +40,7 @@ export function AuthForm({ onLogin }: Props): ReactElement {
       if (mode === "register") {
         await authApi.register({
           name: name.trim(),
-          email: email.trim(),
+          email: normalizedEmail,
           password,
         });
         setMode("login");
@@ -40,7 +48,7 @@ export function AuthForm({ onLogin }: Props): ReactElement {
         setConfirm("");
         setNotice("Account created. Log in to continue.");
       } else {
-        onLogin(await authApi.login({ email: email.trim(), password }));
+        onLogin(await authApi.login({ email: normalizedEmail, password }));
       }
     } catch (failure: unknown) {
       setError(
@@ -98,7 +106,8 @@ export function AuthForm({ onLogin }: Props): ReactElement {
             Email
             <input
               name="email"
-              type="email"
+              type="text"
+              inputMode="email"
               autoComplete="email"
               required
               maxLength={254}
@@ -119,7 +128,12 @@ export function AuthForm({ onLogin }: Props): ReactElement {
               maxLength={128}
               aria-describedby="password-hint"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError((current) =>
+                  current === "Passwords do not match." ? "" : current,
+                );
+              }}
             />
           </label>
           <p className="hint" id="password-hint">
@@ -136,7 +150,12 @@ export function AuthForm({ onLogin }: Props): ReactElement {
                 minLength={12}
                 maxLength={128}
                 value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
+                onChange={(e) => {
+                  setConfirm(e.target.value);
+                  setError((current) =>
+                    current === "Passwords do not match." ? "" : current,
+                  );
+                }}
               />
             </label>
           )}
