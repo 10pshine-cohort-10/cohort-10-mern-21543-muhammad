@@ -1,3 +1,7 @@
+import { NotesService } from './notes/service.js';
+import { MysqlNotesRepository } from './notes/repository.js';
+import { createNotesRouter } from './notes/router.js';
+import { NotesError } from './notes/types.js';
 import express, { type ErrorRequestHandler } from 'express';
 import pino, { type Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
@@ -33,9 +37,9 @@ export const handleError: ErrorRequestHandler = (error: unknown, req, res, next)
     res.status(response.status).json({ error: response.message });
     return;
   }
-  if (error instanceof AuthError) {
+  if (error instanceof AuthError || error instanceof NotesError) {
     if (error.status === 503) res.setHeader('Retry-After', '2');
-    req.log.warn({ status: error.status }, 'Authentication request rejected');
+    req.log.warn({ status: error.status }, 'Request rejected');
     res.status(error.status).json({ error: error.message });
     return;
   }
@@ -47,15 +51,19 @@ export function createApp(
   appLogger: Logger = logger,
   auth: AuthService = new AuthService(new MysqlAuthRepository()),
   options: AuthOptions = authOptions(),
+  notes: NotesService = new NotesService(new MysqlNotesRepository()),
 ): express.Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(pinoHttp({ logger: appLogger }));
+  // Set before parsing so rejected JSON bodies also receive the privacy header.
+  app.use('/api/notes', (_req, res, next): void => { res.setHeader('Cache-Control', 'no-store'); next(); });
   app.use(express.json({ limit: '100kb' }));
   app.get('/api/health', (_req, res): void => {
     res.json({ status: 'ok', service: 'notes-api' });
   });
   app.use('/api/auth', createAuthRouter(auth, options));
+  app.use('/api/notes', createNotesRouter(notes, auth, options));
   app.use((_req, res): void => { res.status(404).json({ error: 'Route not found' }); });
   app.use(handleError);
   return app;
