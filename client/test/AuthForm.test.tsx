@@ -2,9 +2,23 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AuthForm } from "../src/auth/AuthForm";
 import { authApi, ApiError } from "../src/auth/api";
-jest.mock("../src/auth/api", () => {
-  const actual = jest.requireActual("../src/auth/api");
-  return { ...actual, authApi: { login: jest.fn(), register: jest.fn() } };
+jest.mock("../src/auth/api", (): typeof import("../src/auth/api") => {
+  const actual =
+    jest.requireActual<typeof import("../src/auth/api")>("../src/auth/api");
+  return {
+    ...actual,
+    authApi: {
+      ...actual.authApi,
+      login: jest.fn<
+        ReturnType<typeof actual.authApi.login>,
+        Parameters<typeof actual.authApi.login>
+      >(),
+      register: jest.fn<
+        ReturnType<typeof actual.authApi.register>,
+        Parameters<typeof actual.authApi.register>
+      >(),
+    },
+  };
 });
 const api = jest.mocked(authApi);
 beforeEach(() => {
@@ -134,6 +148,38 @@ test("keeps unrelated server feedback when editing a password", async () => {
     );
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "changed password 123" },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("Service unavailable");
+  } catch (error: unknown) {
+    throw error;
+  }
+});
+
+test("clears only email validation feedback when email is edited", async (): Promise<void> => {
+  render(<AuthForm onLogin={jest.fn()} />);
+  try {
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "missing-at.test" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "test password 123" },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Enter a valid email address.",
+    );
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "test@example.test" },
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(api.login).not.toHaveBeenCalled();
+    api.login.mockRejectedValue(new ApiError(503, "Service unavailable"));
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Service unavailable",
+    );
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "other@example.test" },
     });
     expect(screen.getByRole("alert")).toHaveTextContent("Service unavailable");
   } catch (error: unknown) {
