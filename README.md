@@ -28,7 +28,7 @@ npm run build
 npm test
 ```
 
-Backend Mocha/Chai tests run TypeScript source through tsx. The pretest step also builds the server; typecheck includes source and tests. GitHub Actions runs these checks on PRs into develop and main. Pino records HTTP requests and errors; authorization and cookie headers are redacted. The server provides JSON 404 and error responses.
+Root npm test runs frontend Jest/React Testing Library tests and backend Mocha/Chai tests. Backend tests run TypeScript source through tsx. The pretest step also builds the server; typecheck includes source and tests. GitHub Actions runs these checks on PRs into develop and main. Pino records HTTP requests and errors; authorization and cookie headers are redacted. The server provides JSON 404 and error responses.
 
 ## Structure
 
@@ -44,7 +44,7 @@ The frontend production build is in client/dist; the backend build is in server/
 
 ## Known dependency findings
 
-The dependency audit reports three moderate findings in the Mocha development dependency chain (Mocha, glob, minimatch). No high or critical findings remain. Review these as upstream fixes become available.
+The dependency audit reports moderate findings in development-only Jest/Mocha dependency chains (glob, minimatch, and dependent test packages). No high or critical findings were reported; the production-only audit is clean. Review upstream test-tooling fixes separately.
 
 ## Database feature
 
@@ -52,4 +52,8 @@ MySQL connection utilities, initial users/notes schema, and setup instructions a
 
 ## Authentication feature
 
-See [authentication API setup and endpoints](docs/authentication.md). Rerun `npm run db:setup -w server` to add the session table. React authentication screens are a separate upcoming feature.
+See [authentication API setup and endpoints](docs/authentication.md). Rerun `npm run db:setup -w server` to add the session table. React authentication setup is documented in docs/frontend-auth.md.
+
+## React authentication
+
+Responsive registration, login, session restoration, and account/logout screens are implemented. See [docs/frontend-auth.md](docs/frontend-auth.md) for setup, behavior, and Jest testing. Notes dashboard/editor integration follows in a separate feature.
