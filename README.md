@@ -1,6 +1,6 @@
 # Notes — 10Pearls Internship
 
-Full-stack notes application for Muhammad Saad. The backend provides MySQL storage, session authentication, and private notes CRUD. The React starter is in place; frontend screens, rich-text editing, Jest tests, and SonarQube integration follow in separate feature PRs.
+Full-stack notes application for Muhammad Saad. The backend provides MySQL storage, session authentication, and private notes CRUD. React authentication, a notes dashboard, rich-text editing, and frontend Jest tests are implemented. SonarQube integration follows separately.
 
 ## Requirements
 
@@ -28,11 +28,11 @@ npm run build
 npm test
 ```
 
-Backend Mocha/Chai tests run TypeScript source through tsx. The pretest step also builds the server; typecheck includes source and tests. GitHub Actions runs these checks on PRs into develop and main. Pino records HTTP requests and errors; authorization and cookie headers are redacted. The server provides JSON 404 and error responses.
+Root npm test runs frontend Jest/React Testing Library tests and backend Mocha/Chai tests. Backend tests run TypeScript source through tsx. The pretest step also builds the server; typecheck includes source and tests. GitHub Actions runs these checks on PRs into develop and main. Pino records HTTP requests and errors; authorization and cookie headers are redacted. The server provides JSON 404 and error responses.
 
 ## Structure
 
-- client/: React, TypeScript, Vite, responsive starter page
+- client/: React, TypeScript, Vite, authentication, notes dashboard, rich-text editor, Jest tests
 - server/: Express, TypeScript, Pino, health API, Mocha/Chai tests
 - .github/workflows/: automated checks
 
@@ -44,7 +44,7 @@ The frontend production build is in client/dist; the backend build is in server/
 
 ## Known dependency findings
 
-The dependency audit reports three moderate findings in the Mocha development dependency chain (Mocha, glob, minimatch). No high or critical findings remain. Review these as upstream fixes become available.
+The dependency audit reports moderate findings in development-only Jest/Mocha dependency chains (glob, minimatch, and dependent test packages). No high or critical findings were reported; the production-only audit is clean. Review upstream test-tooling fixes separately.
 
 ## Database feature
 
@@ -52,8 +52,16 @@ MySQL connection utilities, initial users/notes schema, and setup instructions a
 
 ## Authentication feature
 
-See [authentication API setup and endpoints](docs/authentication.md). Rerun `npm run db:setup -w server` to add the session table. React authentication screens are a separate upcoming feature.
+See [authentication API setup and endpoints](docs/authentication.md). Rerun `npm run db:setup -w server` to add the session table.
+
+## React authentication
+
+Responsive registration, login, session restoration, and account/logout screens are implemented. See [docs/frontend-auth.md](docs/frontend-auth.md) for setup, behavior, and Jest testing.
 
 ## Notes API feature
 
-Authenticated, owner-scoped CRUD and pagination are documented in [docs/notes.md](docs/notes.md). React notes screens follow separately.
+Authenticated, owner-scoped CRUD and pagination are documented in [docs/notes.md](docs/notes.md).
+
+## Notes dashboard and editor
+
+See [docs/notes-ui.md](docs/notes-ui.md) for the rich-text feature, validation, sanitization, and pending PR dependencies.
