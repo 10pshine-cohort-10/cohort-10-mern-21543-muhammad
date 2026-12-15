@@ -1,12 +1,12 @@
 # Notes — 10Pearls Internship
 
-Full-stack notes application for Muhammad Saad. This first feature establishes the React and Node.js TypeScript projects. Authentication, MySQL storage, rich text notes, frontend Jest tests, and SonarQube integration follow in separate feature PRs.
+Full-stack notes application for Muhammad Saad. The backend provides MySQL storage, session authentication, and private notes CRUD. The React starter is in place; frontend screens, rich-text editing, Jest tests, and SonarQube integration follow in separate feature PRs.
 
 ## Requirements
 
 - Node.js 24 LTS and npm
 - Git
-- MySQL will be required by the database feature; this setup does not need it yet.
+- MySQL 8.4; configure .env and run npm run db:setup -w server before starting the backend.
 
 ## Run locally
 
@@ -38,7 +38,7 @@ Root npm test runs frontend Jest/React Testing Library tests and backend Mocha/C
 
 ## Contribution flow
 
-Create each feature branch from develop, push the feature branch, and open its PR into develop. Share the feature PR link with the assigned professor on Discord. After development is complete, open develop → main as the final PR. CodeRabbit is configured to review PRs targeting both branches.
+Following the mentor’s updated instruction, create feature branches from the organization main branch and open feature PRs into main. Share each feature PR link with the assigned professor on Discord. CodeRabbit is configured to review PRs targeting both branches.
 
 The frontend production build is in client/dist; the backend build is in server/dist. This foundation does not yet configure production hosting or serve frontend files from Express.
 

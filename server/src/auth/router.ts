@@ -5,7 +5,7 @@ import { AuthService, sessionLifetimeMs, validToken } from './service.js';
 import { AuthError } from './types.js';
 
 export const cookieName = 'notes_session';
-function tokenFrom(req: Request): string | undefined { return parse(req.headers.cookie ?? '')[cookieName]; }
+export function tokenFrom(req: Request): string | undefined { return parse(req.headers.cookie ?? '')[cookieName]; }
 export interface AuthOptions { origin: string; secureCookies: boolean }
 export function authOptions(): AuthOptions {
   const origin = process.env.APP_ORIGIN ?? 'http://localhost:5173';
