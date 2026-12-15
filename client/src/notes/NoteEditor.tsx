@@ -51,7 +51,7 @@ export function NoteEditor({
     onUpdate: () => setDirty(true),
   });
   useEffect(() => {
-    editor?.setEditable(!busy);
+    editor?.setEditable(!busy, false);
   }, [editor, busy]);
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
@@ -196,8 +196,8 @@ export function NoteEditor({
       {discard && (
         <div className="message" role="group" aria-label="Discard changes">
           <p>Discard your unsaved changes?</p>
-          <button onClick={onCancel}>Discard changes</button>{" "}
-          <button onClick={() => setDiscard(false)}>Keep editing</button>
+          <button disabled={busy} onClick={onCancel}>Discard changes</button>{" "}
+          <button disabled={busy} onClick={() => setDiscard(false)}>Keep editing</button>
         </div>
       )}
     </section>

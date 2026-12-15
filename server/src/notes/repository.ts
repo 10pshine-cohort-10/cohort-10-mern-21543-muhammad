@@ -2,7 +2,9 @@ import type { Pool, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import { getDatabase } from '../database/pool.js';
 import type { Note, NoteInput, NoteSummary, NotesRepository } from './types.js';
 interface NoteRow extends RowDataPacket, Note {}
-const summary = 'id, title, created_at AS createdAt, updated_at AS updatedAt';
+const summary = `id, title,
+  CAST(created_at AT TIME ZONE '+00:00' AS DATETIME(3)) AS createdAt,
+  CAST(updated_at AT TIME ZONE '+00:00' AS DATETIME(3)) AS updatedAt`;
 export class MysqlNotesRepository implements NotesRepository {
   constructor(private readonly database: () => Pool = getDatabase) {}
   async list(userId: number, limit: number, offset: number): Promise<NoteSummary[]> {

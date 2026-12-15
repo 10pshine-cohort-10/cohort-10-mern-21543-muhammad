@@ -29,7 +29,7 @@ function response(status: number, body: unknown = {}): Response {
   return {
     ok: status >= 200 && status < 300,
     status,
-    json: async () => body,
+    json: () => Promise.resolve(body),
   } as Response;
 }
 beforeEach(() => {

@@ -121,8 +121,13 @@ export function App(): ReactElement {
               Retry
             </button>
           </section>
+        ) : busy ? (
+          <p role="status">Finishing logout…</p>
         ) : (
-          <AuthForm onLogin={setUser} />
+          <AuthForm onLogin={(nextUser) => {
+            setLogoutError("");
+            setUser(nextUser);
+          }} />
         )}
       </div>
       <footer>Notes · A place for what matters.</footer>
