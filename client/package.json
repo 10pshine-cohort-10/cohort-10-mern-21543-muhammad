@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
     "preview": "vite preview",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "coverage": "jest --runInBand --coverage --collectCoverageFrom=src/**/*.{ts,tsx} --coverageReporters=lcov --coverageReporters=text-summary"
   },
   "dependencies": {
     "react": "^19.2.0",
