@@ -45,7 +45,7 @@ The frontend production build is in client/dist; the backend build is in server/
 
 ## Known dependency findings
 
-The dependency audit reports moderate findings in development-only Jest/Mocha dependency chains (glob, minimatch, and dependent test packages). No high or critical findings were reported; the production-only audit is clean. Review upstream test-tooling fixes separately.
+Run `npm audit --omit=dev` to check runtime dependencies and `npm audit` to include development tools. Review audit changes when updating the lockfile.
 
 ## Database feature
 
