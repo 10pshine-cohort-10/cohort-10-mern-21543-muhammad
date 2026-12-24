@@ -49,4 +49,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Read the test database public key from the service container
+        run: |
+          docker cp "${{ job.services.mysql.id }}:/var/lib/mysql/public_key.pem" "$RUNNER_TEMP/mysql-public.pem"
+          echo "DB_SERVER_PUBLIC_KEY_PATH=$RUNNER_TEMP/mysql-public.pem" >> "$GITHUB_ENV"
       - run: npm run test:integration -w server

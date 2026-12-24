@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { PoolOptions } from 'mysql2/promise';
 
 export function databaseConfig(env: NodeJS.ProcessEnv = process.env): PoolOptions {
@@ -14,6 +15,7 @@ export function databaseConfig(env: NodeJS.ProcessEnv = process.env): PoolOption
     host: required('DB_HOST'), port,
     user: required('DB_USER'), password: required('DB_PASSWORD'),
     database: required('DB_NAME'),
+    ...(env.DB_SERVER_PUBLIC_KEY_PATH ? { serverPublicKey: readFileSync(env.DB_SERVER_PUBLIC_KEY_PATH, 'utf8') } : {}),
     waitForConnections: true, connectionLimit: 5, queueLimit: 20,
     connectTimeout: 10000, charset: 'utf8mb4', timezone: 'Z',
     multipleStatements: false,
