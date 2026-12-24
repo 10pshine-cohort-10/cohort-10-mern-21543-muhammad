@@ -15,7 +15,9 @@
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces",
     "coverage": "npm run coverage --workspaces && node scripts/coverage-paths.mjs",
-    "sonar": "sonar-scanner-npm"
+    "sonar": "sonar-scanner-npm",
+    "start:windows": "powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/start-windows.ps1",
+    "smoke:local": "node scripts/smoke-local.mjs"
   },
   "devDependencies": {
     "@sonar/scan": "^5.1.0",

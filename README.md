@@ -1,6 +1,6 @@
 # Notes — 10Pearls Internship
 
-Full-stack notes application for Muhammad Saad. The backend provides MySQL storage, session authentication, and private notes CRUD. React authentication, a notes dashboard, rich-text editing, and frontend Jest tests are implemented. SonarQube integration follows separately.
+Full-stack notes application for Muhammad Saad. The backend provides MySQL storage, session authentication, and private notes CRUD. React authentication, a notes dashboard, rich-text editing, and frontend Jest tests are implemented. See [code quality and coverage](docs/quality.md) for SonarQube setup.
 
 ## Requirements
 
@@ -14,8 +14,9 @@ From the repository root:
 
 ```powershell
 npm ci
-Copy-Item .env.example .env
-npm run dev
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+# Configure MySQL using docs/database.md, then on Windows:
+npm run start:windows
 ```
 
 Open http://localhost:5173 for the frontend. API health: http://localhost:3000/api/health. The Vite development proxy forwards /api requests to port 3000; update the proxy if you change PORT. Never commit your .env file.
@@ -65,3 +66,5 @@ Authenticated, owner-scoped CRUD and pagination are documented in [docs/notes.md
 ## Notes dashboard and editor
 
 See [docs/notes-ui.md](docs/notes-ui.md) for the rich-text feature, validation, sanitization, and pending PR dependencies.
+
+On an already configured Windows PC, run `npm run start:windows` from this folder and open http://localhost:5173. Keep the terminal open. Use Ctrl+C to stop the API and frontend. On other platforms use `npm run db:setup -w server` followed by `npm run dev`. From a second terminal, `npm run smoke:local` checks registration, login, notes CRUD and session revocation against the running app. Each run creates a disposable local user and removes its note.
