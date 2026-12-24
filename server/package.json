@@ -11,14 +11,15 @@
     "test": "node --import tsx ../node_modules/mocha/bin/mocha.js \"test/**/*.test.ts\"",
     "pretest": "npm run build",
     "db:setup": "tsx src/database/setup.ts",
-    "test:integration": "node --import tsx ../node_modules/mocha/bin/mocha.js \"test/**/*.integration.ts\""
+    "test:integration": "node --import tsx ../node_modules/mocha/bin/mocha.js \"test/**/*.integration.ts\"",
+    "coverage": "c8 --all --include=src/**/*.ts --reporter=lcov --reporter=text-summary npm test"
   },
   "dependencies": {
     "cookie": "^1.1.1",
     "dotenv": "^17.2.0",
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.5",
-    "mysql2": "^3.24.6",
+    "mysql2": "^3.27.0",
     "pino": "^10.0.0",
     "pino-http": "^11.0.0"
   },
@@ -28,6 +29,7 @@
     "@types/mocha": "^10.0.10",
     "@types/node": "^24.0.0",
     "@types/supertest": "^7.2.1",
+    "c8": "^12.0.0",
     "chai": "^6.0.0",
     "mocha": "^12.0.3",
     "supertest": "^7.1.0",

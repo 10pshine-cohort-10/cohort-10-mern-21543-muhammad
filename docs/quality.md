@@ -1,0 +1,4 @@
+# Analyze the Notes App
+From the root, run `npm ci` and `npm run coverage` to generate the two LCOV reports. Install or use a reachable SonarQube Server, create project key `internship-notes`, and assign its JavaScript and TypeScript **Sonar way** quality profiles under Project Settings → Quality Profiles. Rules and the quality gate are managed on that server.
+
+Set SONAR_HOST_URL to the server URL and SONAR_TOKEN to a project analysis token in your shell, then run `npm run sonar`. The scanner imports both reports and waits for the quality gate. Never commit the token. To run in GitHub Actions, configure the repository variable SONAR_HOST_URL and secret SONAR_TOKEN, then run the SonarQube analysis workflow on a trusted branch. The runner must be able to reach that URL. A PC-local localhost URL works only when the scanner also runs on that PC.

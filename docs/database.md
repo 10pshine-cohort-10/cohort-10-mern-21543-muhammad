@@ -10,6 +10,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON notes_app.* TO 'note
 
 Add DB_HOST, DB_PORT, DB_USER, DB_PASSWORD and DB_NAME from .env.example to your existing root .env. Keep your actual password only in .env, which Git ignores. Do not overwrite existing settings.
 
+For password authentication without TLS, set DB_SERVER_PUBLIC_KEY_PATH to the absolute path of the trusted public_key.pem from the MySQL data directory. The local Windows installation uses this setting. Obtain the public key from your database administrator when using a different server.
+
 Run from the repository root:
 
 ```powershell
