@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AuthForm } from "../src/auth/AuthForm";
-import { authApi, ApiError } from "../src/auth/api";
+import { authApi, ApiError, type User } from "../src/auth/api";
 jest.mock("../src/auth/api", (): typeof import("../src/auth/api") => {
   const actual =
     jest.requireActual<typeof import("../src/auth/api")>("../src/auth/api");
@@ -33,7 +33,7 @@ beforeEach(() => {
 test.each(["login", "register"])(
   "accepts API-supported international email in %s",
   async (mode) => {
-    const loggedIn = jest.fn();
+    const loggedIn = jest.fn<void, [User]>();
     render(<AuthForm onLogin={loggedIn} />);
     try {
       if (mode === "register") {
@@ -78,7 +78,7 @@ test.each([
   "a b@example.test",
   "a@@example.test",
 ])("rejects malformed email %s", async (email) => {
-  render(<AuthForm onLogin={jest.fn()} />);
+  render(<AuthForm onLogin={jest.fn<void, [User]>()} />);
   try {
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: email },
@@ -98,7 +98,7 @@ test.each([
 test.each(["Password", "Confirm password"])(
   "clears stale mismatch feedback when %s changes",
   async (field) => {
-    render(<AuthForm onLogin={jest.fn()} />);
+    render(<AuthForm onLogin={jest.fn<void, [User]>()} />);
     try {
       await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
       fireEvent.change(screen.getByLabelText("Name"), {
@@ -134,7 +134,7 @@ test.each(["Password", "Confirm password"])(
 );
 test("keeps unrelated server feedback when editing a password", async () => {
   api.login.mockRejectedValue(new ApiError(503, "Service unavailable"));
-  render(<AuthForm onLogin={jest.fn()} />);
+  render(<AuthForm onLogin={jest.fn<void, [User]>()} />);
   try {
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "test@example.test" },
@@ -156,7 +156,7 @@ test("keeps unrelated server feedback when editing a password", async () => {
 });
 
 test("clears only email validation feedback when email is edited", async (): Promise<void> => {
-  render(<AuthForm onLogin={jest.fn()} />);
+  render(<AuthForm onLogin={jest.fn<void, [User]>()} />);
   try {
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "missing-at.test" },

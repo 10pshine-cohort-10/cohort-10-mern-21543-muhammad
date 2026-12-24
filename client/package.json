@@ -12,6 +12,10 @@
     "coverage": "jest --runInBand --coverage --collectCoverageFrom=src/**/*.{ts,tsx} --coverageReporters=lcov --coverageReporters=text-summary"
   },
   "dependencies": {
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/react": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "dompurify": "^3.5.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
