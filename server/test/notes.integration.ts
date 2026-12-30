@@ -28,6 +28,27 @@ describe('Notes with MySQL', function (): void {
     catch (error: unknown) { throw error; }
     finally { try { await database?.end(); } catch (error: unknown) { throw error; } }
   });
+  it('returns UTC timestamps from a non-UTC session', async (): Promise<void> => {
+    const pool = mysql.createPool({ ...databaseConfig(), connectionLimit: 1 });
+    try {
+      await pool.query("SET SESSION time_zone = '+05:00'");
+      const accounts = new MysqlAuthRepository(() => pool);
+      const user = await accounts.createUser('Timezone tester', randomUUID() + '@example.test', 'unused-test-hash');
+      // Clean up this fixture separately from the lifecycle test's user IDs.
+      try {
+        const notes = new MysqlNotesRepository(() => pool);
+        const note = await notes.create(user.id, { title: 'Timezone', content: '' });
+        await pool.execute('UPDATE notes SET created_at = ?, updated_at = ? WHERE id = ?',
+          ['2026-01-02 08:00:00.123', '2026-01-02 09:00:00.456', note.id]);
+        const found = await notes.find(user.id, note.id);
+        const [listed] = await notes.list(user.id, 1, 0);
+        for (const row of [found, listed]) {
+          expect(row?.createdAt.toISOString()).to.equal('2026-01-02T03:00:00.123Z');
+          expect(row?.updatedAt.toISOString()).to.equal('2026-01-02T04:00:00.456Z');
+        }
+      } finally { await pool.execute('DELETE FROM users WHERE id = ?', [user.id]); }
+    } finally { await pool.end(); }
+  });
   it('persists notes and prevents cross-user reads, updates and deletion', async (): Promise<void> => {
     const authRepo = new MysqlAuthRepository(() => database, () => database, () => database);
     const notesRepo = new MysqlNotesRepository(() => database);
