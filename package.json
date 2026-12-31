@@ -13,9 +13,14 @@
     "dev": "concurrently -k \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
-    "test": "npm run test --workspaces"
+    "test": "npm run test --workspaces",
+    "coverage": "npm run coverage --workspaces && node scripts/coverage-paths.mjs",
+    "sonar": "sonar-scanner-npm",
+    "start:windows": "powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/start-windows.ps1",
+    "smoke:local": "node scripts/smoke-local.mjs"
   },
   "devDependencies": {
+    "@sonar/scan": "^5.1.0",
     "concurrently": "^9.2.1"
   }
 }
